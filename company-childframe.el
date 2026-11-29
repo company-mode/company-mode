@@ -29,7 +29,7 @@
 (require 'posframe)
 
 (defgroup company-childframe nil
-  "Group group group"
+  "Completion frontend drawing popup using child frames."
   :group 'company)
 
 (defcustom company-childframe-font nil
