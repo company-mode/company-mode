@@ -2542,6 +2542,7 @@ For more details see `company-insertion-on-trigger' and
       (company-update-candidates c)
       c)
      ((and (characterp last-command-event)
+           (not (event-modifiers last-command-event))
            (company-insertion-on-trigger-p (string last-command-event)))
       ;; Insertion on trigger.
       (save-excursion
