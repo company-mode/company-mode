@@ -126,25 +126,33 @@ scanning forward."
 
 (defun company-dabbrev--search-buffer ( regexp pos symbols start limit
                                         ignore-comments
-                                        &optional not-regexp-before)
+                                        &optional not-regexp-before
+                                        extend-beg-syntax)
   (save-excursion
     (let* (last-pos
            last-state
            match
+           beg
            (maybe-collect-match
             (lambda (tmp-end)
+              (setq beg (match-beginning 0))
+              (when extend-beg-syntax
+                (save-excursion
+                  (goto-char beg)
+                  (skip-syntax-backward extend-beg-syntax)
+                  (setq beg (point))))
               (when (and (<= company-dabbrev-minimum-length
-                             (- (match-end 0)
-                                (match-beginning 0))
+                             (- (match-end 0) beg)
                              company-dabbrev-maximum-length)
                          (or (not not-regexp-before)
-                             (= (match-beginning 0) (point-min))
+                             (= beg (point-min))
                              (save-excursion
-                               (goto-char (1- (match-beginning 0)))
+                               (goto-char (1- beg))
                                (not (looking-at-p not-regexp-before))))
                          (not (and company-dabbrev-ignore-invisible
-                                   (invisible-p (match-beginning 0))))
-                         (setq match (match-string-no-properties 0))
+                                   (invisible-p beg)))
+                         (setq match (buffer-substring-no-properties
+                                      beg (match-end 0)))
                          ;; Check for duplicates first: a new parse state is
                          ;; more expensive than allocating a new string.
                          (not (and ignore-comments
@@ -188,13 +196,15 @@ scanning forward."
       symbols)))
 
 (defun company-dabbrev--search ( regexp &optional limit other-buffer-modes
-                                 ignore-comments not-regexp-before)
+                                 ignore-comments not-regexp-before
+                                 extend-beg-syntax)
   (let* ((start (current-time))
          (symbols (company-dabbrev--search-buffer regexp (point)
                                                   (make-hash-table :test 'equal)
                                                   start limit
                                                   ignore-comments
-                                                  not-regexp-before)))
+                                                  not-regexp-before
+                                                  extend-beg-syntax)))
     (when other-buffer-modes
       (cl-dolist (buffer (delq (current-buffer) (buffer-list)))
         (unless (if (stringp company-dabbrev-ignore-buffers)
@@ -207,7 +217,8 @@ scanning forward."
               (setq symbols
                     (company-dabbrev--search-buffer regexp nil symbols start
                                                     limit ignore-comments
-                                                    not-regexp-before)))))
+                                                    not-regexp-before
+                                                    extend-beg-syntax)))))
         (and limit
              (> (float-time (time-since start)) limit)
              (cl-return))))

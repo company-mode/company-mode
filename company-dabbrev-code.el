@@ -1,6 +1,6 @@
 ;;; company-dabbrev-code.el --- dabbrev-like company-mode backend for code  -*- lexical-binding: t -*-
 
-;; Copyright (C) 2009-2011, 2013-2016, 2021-2025  Free Software Foundation, Inc.
+;; Copyright (C) 2009-2011, 2013-2016, 2021-2026  Free Software Foundation, Inc.
 
 ;; Author: Nikolaj Schumacher
 
@@ -87,16 +87,14 @@ parameter and returns a list of major modes to search.  See also
   (let ((prefix-re
          (cond
           ((string-empty-p prefix)
-           "\\(?:[a-zA-Z]\\|\\s_\\)")
+           "\\_<\\(?:[a-zA-Z]\\|\\s_\\)")
           ((not company-dabbrev-code-completion-styles)
-           (regexp-quote prefix))
+           (concat "\\_<" (regexp-quote prefix)))
           (t
-           (concat
-            "\\(?:\\sw\\|\\s_\\)*?"
-            (mapconcat #'regexp-quote
-                       (mapcar #'string prefix)
-                       "\\(?:\\sw\\|\\s_\\)*?"))))))
-    (concat "\\_<" prefix-re "\\(?:\\sw\\|\\s_\\)*\\_>")))
+           (mapconcat #'regexp-quote
+                      (mapcar #'string prefix)
+                      "\\(?:\\sw\\|\\s_\\)*?")))))
+    (concat prefix-re "\\(?:\\sw\\|\\s_\\)*\\_>")))
 
 ;;;###autoload
 (defun company-dabbrev-code (command &optional arg &rest rest)
@@ -158,7 +156,10 @@ comments or strings."
           (`code company-dabbrev-code-modes)
           (`all `all)
           ((pred functionp) (funcall company-dabbrev-code-other-buffers (current-buffer))))
-        (not company-dabbrev-code-everywhere)))
+        (not company-dabbrev-code-everywhere)
+        nil
+        (and company-dabbrev-code-completion-styles
+             "w_")))
      :expire t
      :check-tag
      (cons regexp company-dabbrev-code-completion-styles))))

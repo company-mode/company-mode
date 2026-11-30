@@ -1,5 +1,9 @@
 # History of user-visible changes
 
+# Next
+
+* Better performance with non-nil `company-dabbrev-code-completion-styles`.
+
 # 2026-11-28 (1.3.1)
 
 * The meaning of `company-dabbrev-downcase` set to `case-replace` has changed.
