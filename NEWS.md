@@ -1,5 +1,13 @@
 # History of user-visible changes
 
+# Next
+
+* New option `company-dabbrev-code-inside-delimiters` that adds completion of
+  code identifiers inside "quoted" spans in non-coding major modes.  Such as
+  backticks in `markdown-mode` or `textinfo-mode` commands like @code{}`.  Both
+  backticks and single quotes matched in `log-edit-mode`. And some others.
+  Customize this option to specify delimiters in more buffers.
+
 # 2026-11-28 (1.3.1)
 
 * The meaning of `company-dabbrev-downcase` set to `case-replace` has changed.

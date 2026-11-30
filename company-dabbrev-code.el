@@ -45,14 +45,38 @@ complete only symbols, not text in comments or strings.  In other modes
   :type '(choice (repeat :tag "Some modes" (symbol :tag "Major mode"))
                  (const :tag "All modes" t)))
 
+(defcustom company-dabbrev-code-inside-delimiters
+  '((change-log-mode . "(\\|[^a-zA-Z']'\\|) <")
+    (markdown-mode . "[^a-zA-Z`]`")
+    (texinfo-mode . "@\\(?:code\\|var\\|samp\\){")
+    (emacs-news-mode . "[^a-zA-Z']'")
+    ;; Both modes below are used in different of projects.  Recognizing '...'
+    ;; like in Emacs or other GNU codebases is a calculated risk.
+    (log-edit-mode . "[^a-zA-Z`'][`']")
+    (message-mode . "[^a-zA-Z`'][`']"))
+  "Alist of non-code modes which references code symbols inside delimiters.
+
+Each entry should be a cons (MODE . REGEXP) where MODE is a major mode and
+REGEXP is buffer text to match before the identifier.  Buffers in this
+major mode and its derived modes would match.
+
+If you want to match any buffer, use `fundamental-mode' as MODE."
+  :type '(sequence (cons
+                    (function :tag "Major mode")
+                    (string :tag "Regexp to match up to open delimiter"))))
+
 (defcustom company-dabbrev-code-other-buffers t
   "Determines whether `company-dabbrev-code' should search other buffers.
 If `all', search all other buffers, except the ignored ones.  If t, search
-buffers with the same major mode.  If `code', search all
-buffers with major modes in `company-dabbrev-code-modes', or derived from one of
-them.  This can also be a function that takes the current buffer as
-parameter and returns a list of major modes to search.  See also
-`company-dabbrev-code-time-limit'."
+buffers with the same major mode.  If `code', search all buffers with major
+modes in `company-dabbrev-code-modes', or derived from one of them.  This
+can also be a function that takes the current buffer as parameter and
+returns a list of major modes to search.
+
+If completion was initiated per `company-dabbrev-code-inside-delimiters',
+then t has the same effect as `code' (only other buffers are searched).
+
+See also `company-dabbrev-code-time-limit'."
   :type '(choice (const :tag "Off" nil)
                  (const :tag "Same major mode" t)
                  (const :tag "Code major modes" code)
@@ -106,11 +130,14 @@ comments or strings."
   (interactive (list 'interactive))
   (cl-case command
     (interactive (company-begin-backend 'company-dabbrev-code))
-    (prefix (and (or (eq t company-dabbrev-code-modes)
-                     (cl-some #'derived-mode-p company-dabbrev-code-modes))
-                 (or company-dabbrev-code-everywhere
-                     (not (company-in-string-or-comment)))
-                 (company-grab-symbol-parts)))
+    (prefix
+     (or
+      (and (or (eq t company-dabbrev-code-modes)
+               (cl-some #'derived-mode-p company-dabbrev-code-modes))
+           (or company-dabbrev-code-everywhere
+               (not (company-in-string-or-comment)))
+           (company-grab-symbol-parts))
+      (company-dabbrev-code--delimited-prefix)))
     (candidates (company-dabbrev-code--candidates arg (car rest)))
     (adjust-boundaries (and company-dabbrev-code-completion-styles
                             (company--capf-boundaries
@@ -126,6 +153,24 @@ comments or strings."
                arg
                company-dabbrev-code--hilit-fn))))
     (duplicates t)))
+
+(defun company-dabbrev-code--delimited-prefix ()
+  (let ((delim-re (cdr (cl-assoc-if
+                        #'derived-mode-p
+                        company-dabbrev-code-inside-delimiters)))
+        start)
+    (when delim-re
+      (save-excursion
+        (setq start (point))
+        (skip-syntax-backward "w_")
+        ;; Seems faster than altering the syntax table.
+        (skip-chars-forward "'=")
+        (when (looking-back delim-re (- (point) 10))
+          (list (buffer-substring (point) (goto-char start))
+                (progn
+                  (skip-syntax-forward "w_")
+                  (skip-chars-backward "'=")
+                  (buffer-substring start (point)))))))))
 
 (defun company-dabbrev-code--expand-common (prefix suffix)
   (when company-dabbrev-code-completion-styles
@@ -154,7 +199,11 @@ comments or strings."
         regexp
         company-dabbrev-code-time-limit
         (pcase company-dabbrev-code-other-buffers
-          (`t (list major-mode))
+          (`t
+           (if (or (eq company-dabbrev-code-modes t)
+                   (apply #'derived-mode-p company-dabbrev-code-modes))
+               (list major-mode)
+             company-dabbrev-code-modes))
           (`code company-dabbrev-code-modes)
           (`all `all)
           ((pred functionp) (funcall company-dabbrev-code-other-buffers (current-buffer))))
