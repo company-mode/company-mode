@@ -156,3 +156,45 @@ sel")
           (company-dabbrev-code-everywhere t))
       (company-manual-begin)
       (should (equal '("seldom" "selected" "self" "seller") company-candidates)))))
+
+(ert-deftest company-dabbrev-code-inside-delimiters ()
+  (with-temp-buffer
+    (company-mode)
+    (let ((company-dabbrev-code-other-buffers nil)
+          (company-dabbrev-code-modes '(prog-mode))
+          (company-dabbrev-code-inside-delimiters
+           '((change-log-mode . "(\\|[^a-zA-Z']'\\|) <")
+             (texinfo-mode . "@\\(?:code\\|var\\|samp\\){"))))
+      (insert "\" @code{foo")
+      (prog-mode)
+      (should (null
+               (company-dabbrev-code 'prefix)))
+      (texinfo-mode)
+      (should (equal
+               '("foo" "")
+               (company-dabbrev-code 'prefix)))
+      (insert "\n(")
+      (prog-mode)
+      (should (null
+               (company-dabbrev-code 'prefix)))
+      (change-log-mode)
+      (should (equal '("" "")
+               (company-dabbrev-code 'prefix))))))
+
+(ert-deftest company-dabbrev-code-prog-inside-delimiters ()
+  (with-temp-buffer
+    (company-mode)
+    (let ((company-dabbrev-code-other-buffers nil)
+          (company-dabbrev-code-modes '(prog-mode))
+          (company-dabbrev-code-inside-delimiters
+           '((prog-mode . "[^a-zA-Z`]`"))))
+      (insert "foo bar\n")
+      (insert "\" `x")
+      (prog-mode)
+      (should (equal
+               '("x" "")
+               (company-dabbrev-code 'prefix)))
+      (insert "``")
+      ;; We don't count pairs, at least not yet.
+      (should (null
+               (company-dabbrev-code 'prefix))))))
