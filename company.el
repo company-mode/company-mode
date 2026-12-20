@@ -1393,7 +1393,7 @@ be recomputed when this value changes."
   (condition-case-unless-debug err
       (if (functionp backend)
           (apply backend command args)
-        (apply #'company--multi-backend-adapter backend command args))
+        (company--multi-backend-adapter backend command args))
     (user-error (user-error
                  "Company: backend %s user-error: %s"
                  backend (error-message-string err)))
@@ -1413,7 +1413,7 @@ be recomputed when this value changes."
 (defvar-local company--multi-uncached-backends nil)
 (defvar-local company--multi-min-prefix nil)
 
-(defun company--multi-backend-adapter (backends command &rest args)
+(defun company--multi-backend-adapter (backends command args)
   (let* ((separate (memq :separate backends)))
     (pcase command
       (`candidates
@@ -2577,7 +2577,7 @@ For more details see `company-insertion-on-trigger' and
                 (when (company--maybe-init-backend backend)
                   (let ((company-backend backend))
                     (company-call-backend 'prefix)))
-              (company--multi-backend-adapter backend 'prefix)))
+              (company--multi-backend-adapter backend 'prefix nil)))
       (when entity
         (when (and (company--good-prefix-p entity min-prefix)
                    (or (not company-inhibit-inside-symbols)
