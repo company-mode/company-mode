@@ -1364,10 +1364,10 @@ be recomputed when this value changes."
            company--cache))
 
 (defun company-call-backend (&rest args)
-  (company--force-sync #'company-call-backend-raw args company-backend))
+  (company--force-sync company-backend args))
 
-(defun company--force-sync (fun args backend)
-  (let ((value (apply fun args)))
+(defun company--force-sync (backend args)
+  (let ((value (company-call-backend-raw backend args)))
     (if (not (eq (car-safe value) :async))
         value
       (let ((res 'trash)
@@ -1387,16 +1387,16 @@ be recomputed when this value changes."
             (sleep-for company-async-wait)))
         res))))
 
-(defun company-call-backend-raw (&rest args)
+(defun company-call-backend-raw (backend args)
   (condition-case-unless-debug err
-      (if (functionp company-backend)
-          (apply company-backend args)
-        (apply #'company--multi-backend-adapter company-backend args))
+      (if (functionp backend)
+          (apply backend args)
+        (apply #'company--multi-backend-adapter backend args))
     (user-error (user-error
                  "Company: backend %s user-error: %s"
-                 company-backend (error-message-string err)))
+                 backend (error-message-string err)))
     (error (error "Company: backend %s error \"%s\" with args %s"
-                  company-backend (error-message-string err) args))))
+                  backend (error-message-string err) args))))
 
 (defun company--multi-available-p (backend)
   (and (not (keywordp backend))
@@ -1443,8 +1443,7 @@ be recomputed when this value changes."
        (let (value)
          (cl-dolist (backend backends)
            (when (and (company--multi-available-p backend)
-                      (setq value (company--force-sync
-                                   backend (cons command args) backend)))
+                      (setq value (company--force-sync backend (cons command args))))
              (when (and (eq command 'ignore-case)
                         (eq value 'keep-prefix))
                (setq value t))
@@ -1455,7 +1454,7 @@ be recomputed when this value changes."
          (when (> (length arg) 0)
            (let* ((backend (or (get-text-property 0 'company-backend arg)
                                (company--multi-first-available backends)))
-                  (entity (company--force-sync backend '(prefix) backend))
+                  (entity (company--force-sync backend '(prefix)))
                   (prefix (company--prefix-str entity))
                   (suffix (company--suffix-str entity))
                   (company-backend backend))
@@ -1483,7 +1482,7 @@ be recomputed when this value changes."
     (dolist (backend backends)
       (let* ((entity (and
                       (company--multi-available-p backend)
-                      (company--force-sync backend '(prefix) backend)))
+                      (company--force-sync backend '(prefix))))
              new-len)
         (when (stringp (company--prefix-str entity))
           (setq new-len (company--prefix-len entity))
@@ -1896,7 +1895,8 @@ update if FORCE-UPDATE."
          ;; rely on the result (e.g. insert common, or finish completion).
          (c (if company--manual-now
                 (company-call-backend 'candidates prefix suffix)
-              (company-call-backend-raw 'candidates prefix suffix))))
+              (company-call-backend-raw company-backend
+                                        (list 'candidates prefix suffix)))))
     (if (not (eq (car c) :async))
         c
       (let ((res 'none))
