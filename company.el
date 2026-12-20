@@ -1363,40 +1363,42 @@ be recomputed when this value changes."
                (remhash k company--cache)))
            company--cache))
 
-(defun company-call-backend (&rest args)
-  (company--force-sync company-backend args))
+(defun company-call-backend (command &rest args)
+  (company--force-sync
+   (company-call-backend-raw company-backend command args)
+   company-backend
+   command))
 
-(defun company--force-sync (backend args)
-  (let ((value (company-call-backend-raw backend args)))
-    (if (not (eq (car-safe value) :async))
-        value
-      (let ((res 'trash)
-            (start (time-to-seconds)))
-        (funcall (cdr value)
-                 (lambda (result) (setq res result)))
-        (while (eq res 'trash)
-          (if (> (- (time-to-seconds) start) company-async-timeout)
-              (error "Company: backend %s async timeout with args %s"
-                     backend args)
-            ;; XXX: Reusing the trick from company--fetch-candidates here
-            ;; doesn't work well: sit-for isn't a good fit when we want to
-            ;; ignore pending input (results in too many calls).
-            ;; FIXME: We should deal with this by standardizing on a kind of
-            ;; Future object that knows how to sync itself. In most cases (but
-            ;; not all), by calling accept-process-output, probably.
-            (sleep-for company-async-wait)))
-        res))))
+(defun company--force-sync (value backend command)
+  (if (not (eq (car-safe value) :async))
+      value
+    (let ((res 'trash)
+          (start (time-to-seconds)))
+      (funcall (cdr value)
+               (lambda (result) (setq res result)))
+      (while (eq res 'trash)
+        (if (> (- (time-to-seconds) start) company-async-timeout)
+            (error "Company: backend %s async timeout with command %s"
+                   backend command)
+          ;; XXX: Reusing the trick from company--fetch-candidates here
+          ;; doesn't work well: sit-for isn't a good fit when we want to
+          ;; ignore pending input (results in too many calls).
+          ;; FIXME: We should deal with this by standardizing on a kind of
+          ;; Future object that knows how to sync itself. In most cases (but
+          ;; not all), by calling accept-process-output, probably.
+          (sleep-for company-async-wait)))
+      res)))
 
-(defun company-call-backend-raw (backend args)
+(defun company-call-backend-raw (backend command args)
   (condition-case-unless-debug err
       (if (functionp backend)
-          (apply backend args)
-        (apply #'company--multi-backend-adapter backend args))
+          (apply backend command args)
+        (apply #'company--multi-backend-adapter backend command args))
     (user-error (user-error
                  "Company: backend %s user-error: %s"
                  backend (error-message-string err)))
     (error (error "Company: backend %s error \"%s\" with args %s"
-                  backend (error-message-string err) args))))
+                  backend (error-message-string err) (cons command args)))))
 
 (defun company--multi-available-p (backend)
   (and (not (keywordp backend))
@@ -1443,7 +1445,10 @@ be recomputed when this value changes."
        (let (value)
          (cl-dolist (backend backends)
            (when (and (company--multi-available-p backend)
-                      (setq value (company--force-sync backend (cons command args))))
+                      (setq value (company--force-sync
+                                   (apply backend command args)
+                                   backend
+                                   command)))
              (when (and (eq command 'ignore-case)
                         (eq value 'keep-prefix))
                (setq value t))
@@ -1454,7 +1459,9 @@ be recomputed when this value changes."
          (when (> (length arg) 0)
            (let* ((backend (or (get-text-property 0 'company-backend arg)
                                (company--multi-first-available backends)))
-                  (entity (company--force-sync backend '(prefix)))
+                  (entity (company--force-sync (funcall backend 'prefix)
+                                               backend
+                                               'prefix))
                   (prefix (company--prefix-str entity))
                   (suffix (company--suffix-str entity))
                   (company-backend backend))
@@ -1482,7 +1489,8 @@ be recomputed when this value changes."
     (dolist (backend backends)
       (let* ((entity (and
                       (company--multi-available-p backend)
-                      (company--force-sync backend '(prefix))))
+                      (company--force-sync (funcall backend 'prefix)
+                                           backend 'prefix)))
              new-len)
         (when (stringp (company--prefix-str entity))
           (setq new-len (company--prefix-len entity))
@@ -1896,7 +1904,8 @@ update if FORCE-UPDATE."
          (c (if company--manual-now
                 (company-call-backend 'candidates prefix suffix)
               (company-call-backend-raw company-backend
-                                        (list 'candidates prefix suffix)))))
+                                        'candidates
+                                        (list prefix suffix)))))
     (if (not (eq (car c) :async))
         c
       (let ((res 'none))

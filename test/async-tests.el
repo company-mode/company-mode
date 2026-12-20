@@ -45,10 +45,10 @@
       (should (string-match-p "async timeout" (cadr err))))))
 
 (ert-deftest company-call-backend-raw-passes-return-value-verbatim ()
-  (let ((company-backend 'company-async-backend))
-    (should (equal "foo" (company-call-backend-raw 'prefix)))
-    (should (equal :async (car (company-call-backend-raw 'candidates "foo"))))
-    (should (functionp (cdr (company-call-backend-raw 'candidates "foo"))))))
+  (let ((backend 'company-async-backend))
+    (should (equal "foo" (company-call-backend-raw backend 'prefix nil)))
+    (should (equal :async (car (company-call-backend-raw backend 'candidates '("foo")))))
+    (should (functionp (cdr (company-call-backend-raw backend 'candidates '("foo")))))))
 
 (ert-deftest company-manual-begin-forces-async-candidates-to-sync ()
   (with-temp-buffer
@@ -128,7 +128,7 @@
                                  (lambda (command)
                                    (should (eq command 'prefix))
                                    "foo"))))
-      (should (equal '("foo" nil 3) (company-call-backend-raw 'prefix))))
+      (should (equal '("foo" nil 3) (company-call-backend-raw company-backend 'prefix nil))))
     (let ((company-backend (list (lambda (_command)
                                    (cons :async
                                          (lambda (cb)
@@ -137,7 +137,7 @@
                                             (lambda () (funcall cb "bar"))))))
                                  (lambda (_command)
                                    "foo"))))
-      (should (equal '("bar" nil 3) (company-call-backend-raw 'prefix))))))
+      (should (equal '("bar" nil 3) (company-call-backend-raw company-backend 'prefix nil))))))
 
 (ert-deftest company-multi-backend-merges-deferred-candidates ()
   (with-temp-buffer
@@ -163,7 +163,9 @@
                                       (`prefix "foo")
                                       (`candidates '("c" "d" "e"))))
                                   immediate)))
-      (should (equal :async (car (company-call-backend-raw 'candidates "foo"))))
+      (should (equal :async (car (company-call-backend-raw company-backend
+                                                           'candidates
+                                                           '("foo")))))
       (should (equal '("a" "b" "c" "d" "e" "f")
                      (company-call-backend 'candidates "foo")))
       (let ((company-backend (list immediate)))
@@ -189,7 +191,9 @@
                                      (`candidates
                                       (cons :async
                                             (lambda (cb) (funcall cb '("e" "f"))))))))))
-      (should (equal :async (car (company-call-backend-raw 'candidates "foo"))))
+      (should (equal :async (car (company-call-backend-raw company-backend
+                                                           'candidates
+                                                           '("foo")))))
       (should (equal '("a" "b" "c" "d" "e" "f")
                      (company-call-backend 'candidates "foo"))))))
 
@@ -221,6 +225,8 @@
                                                0.01 nil
                                                (lambda ()
                                                  (funcall cb '("e" "f"))))))))))))
-      (should (equal :async (car (company-call-backend-raw 'candidates "foo"))))
+      (should (equal :async (car (company-call-backend-raw company-backend
+                                                           'candidates
+                                                           '("foo")))))
       (should (equal '("a" "b" "c" "d" "e" "f")
                      (company-call-backend 'candidates "foo"))))))
