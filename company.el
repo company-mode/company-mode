@@ -1883,7 +1883,8 @@ update if FORCE-UPDATE."
           (setq candidates (company--preprocess-candidates
                             (company--fetch-candidates prefix suffix)))
           ;; Save in cache.
-          (push (cons prefix candidates) company-candidates-cache)))
+          (when candidates
+            (push (cons prefix candidates) company-candidates-cache))))
     (setq company--show-inline nil)
     ;; Only now apply the predicate and transformers.
     (company--postprocess-candidates candidates)))
