@@ -2582,6 +2582,7 @@ For more details see `company-insertion-on-trigger' and
 (defun company--begin-new ()
   (let ((min-prefix (company--prefix-min-length))
         entity c)
+    (setq company-candidates-cache nil)
     (cl-dolist (backend (if company-backend
                             ;; prefer manual override
                             (list company-backend)
