@@ -1619,7 +1619,8 @@ be recomputed when this value changes."
                                         ;; candidates received from the first
                                         ;; backend in the group.
                                         (not (eq backend first-backend)))))))
-    (company--merge-async pairs (lambda (values) (apply #'append values)))))
+    ;; This is mutating, but `company--preprocess-candidates' does it already.
+    (company--merge-async pairs (lambda (values) (apply #'nconc values)))))
 
 (defun company--multi-candidates-mapper (backend separate tag)
   (lambda (candidates)
