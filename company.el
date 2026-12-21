@@ -1971,10 +1971,24 @@ update if FORCE-UPDATE."
       (setcdr c2
               (let ((str (pop c2)))
                 (while (let ((str2 (car c2)))
-                         (if (not (equal str str2))
-                             (progn
-                               (setq extras 'unk)
-                               nil)
+                         (cond
+                          ((not (equal str str2))
+                           (setq extras 'unk)
+                           nil)
+                          ((and (eq extras 'unk)
+                                (not (equal str (cadr c2))))
+                           ;; Span of 2 equal strings.  No need to allocate the
+                           ;; extras list, it would only be used once.
+                           (and
+                            (equal (company-call-backend
+                                    'kind str)
+                                   (company-call-backend
+                                    'kind str2))
+                            (equal (company-call-backend
+                                    'annotation str)
+                                   (company-call-backend
+                                    'annotation str2))))
+                          (t
                            (when (eq extras 'unk)
                              (setq extras (list (cons (company-call-backend
                                                        'annotation str)
@@ -1987,7 +2001,7 @@ update if FORCE-UPDATE."
                              (if (member extra2 extras)
                                  t
                                (push extra2 extras)
-                               nil))))
+                               nil)))))
                   (pop c2))
                 c2)))))
 
