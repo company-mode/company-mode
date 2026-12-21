@@ -1609,7 +1609,7 @@ be recomputed when this value changes."
                                  (if (company--good-prefix-p bp min-length)
                                      (setq backend-prefix (company--prefix-str bp)
                                            suffix (company--suffix-str bp))
-                                   (push backend company--multi-uncached-backends)
+                                   (cl-pushnew backend company--multi-uncached-backends)
                                    nil)))
                          collect (cons (funcall backend 'candidates backend-prefix suffix)
                                        (company--multi-candidates-mapper
