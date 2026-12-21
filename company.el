@@ -2597,13 +2597,13 @@ For more details see `company-insertion-on-trigger' and
                    (or (not company-inhibit-inside-symbols)
                        company--manual-action
                        (zerop (length (company--suffix-str entity)))))
+          (setq company-backend backend)
           (let ((ignore-case (company-call-backend 'ignore-case)))
             ;; Keep this undocumented, esp. while only 1 backend needs it.
             (company-call-backend 'set-min-prefix min-prefix)
             (setq company-prefix (company--prefix-str entity)
                   company-suffix (company--suffix-str entity)
                   company-point (point)
-                  company-backend backend
                   c (catch 'interrupted
                       (company-calculate-candidates company-prefix ignore-case
                                                     company-suffix)))
