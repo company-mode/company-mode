@@ -4758,19 +4758,20 @@ Delay is determined by `company-tooltip-idle-delay'."
     (and old (not (eq new 'no)))))
 
 (defun company--show-inline-check ()
-  (let* ((boundaries (and company-candidates (company--boundaries)))
-         (prefix (car boundaries))
-         (suffix (cdr boundaries))
-         (ignore-case (company-call-backend 'ignore-case))
-         (candidate (car company-candidates)))
-    (and (not (cdr company-candidates))
-         company-common
-         (not (eq t (compare-strings prefix nil nil
-                                     candidate nil nil
-                                     t)))
-         (string-suffix-p suffix candidate ignore-case)
-         (or (eq ignore-case 'keep-prefix)
-             (string-prefix-p prefix company-common)))))
+  (when (and (not (cdr company-candidates))
+             company-common
+             company-selection)
+    (let* ((boundaries (and company-candidates (company--boundaries)))
+           (prefix (car boundaries))
+           (suffix (cdr boundaries))
+           (ignore-case (company-call-backend 'ignore-case))
+           (candidate (car company-candidates)))
+      (and (not (eq t (compare-strings prefix nil nil
+                                       candidate nil nil
+                                       t)))
+           (string-suffix-p suffix candidate ignore-case)
+           (or (eq ignore-case 'keep-prefix)
+               (string-prefix-p prefix company-common))))))
 
 (defun company-tooltip-visible-p ()
   "Returns whether the tooltip is visible."
