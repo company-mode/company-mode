@@ -230,3 +230,29 @@
                                                            '("foo")))))
       (should (equal '("a" "b" "c" "d" "e" "f")
                      (company-call-backend 'candidates "foo"))))))
+
+(ert-deftest company-multi-backend-merges-deferred-candidates-4 ()
+  (with-temp-buffer
+    (let* ((company-backend (list (lambda (command &rest _)
+                                    (pcase command
+                                      (`prefix "foo")
+                                      (`candidates
+                                       (cons :async
+                                             (lambda (cb) (funcall cb '("a" "b")))))))
+                                  (lambda (command &rest _)
+                                    (pcase command
+                                      (`prefix "foo")
+                                      (`candidates nil)))
+                                  (lambda (command &rest _)
+                                    (pcase command
+                                      (`prefix "foo")
+                                      (`candidates nil)))))
+           (value (company-call-backend-raw company-backend
+                                            'candidates
+                                            '("foo")))
+           (count 0))
+      (should (equal :async (car value)))
+      (funcall (cdr value) (lambda (_res) (cl-incf count)))
+      (should (= count 1))
+      (should (equal '("a" "b")
+                     (company-call-backend 'candidates "foo"))))))

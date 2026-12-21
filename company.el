@@ -1646,9 +1646,9 @@ be recomputed when this value changes."
        :async
        (lambda (callback)
          (let* (lst
-                (pending (mapcar #'car pairs))
+                (pending (length pairs))
                 (finisher (lambda ()
-                            (unless pending
+                            (when (zerop (cl-decf pending))
                               (funcall callback
                                        (funcall merger
                                                 (nreverse lst)))))))
@@ -1658,7 +1658,6 @@ be recomputed when this value changes."
                     (val (car pair))
                     (mapper (cdr pair))
                     (this-finisher (lambda (res)
-                                     (setq pending (delq val pending))
                                      (setcar cell (funcall mapper res))
                                      (funcall-interactively finisher))))
                (if (not (eq :async (car-safe val)))
