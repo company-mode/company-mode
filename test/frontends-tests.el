@@ -503,7 +503,7 @@
 (ert-deftest company-fill-propertize-pre-render-with-multi ()
   (let* ((company-backend
           (list
-           (lambda (_command &rest args))
+           (lambda (_command &rest _args))
            (lambda (command &rest args)
              (pcase command
                (`pre-render
