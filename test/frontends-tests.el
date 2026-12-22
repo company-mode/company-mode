@@ -500,6 +500,30 @@
       (should (equal (get-text-property 4 'face res)
                      '(annotation company-tooltip-annotation company-tooltip))))))
 
+(ert-deftest company-fill-propertize-pre-render-with-multi ()
+  (let* ((company-backend
+          (list
+           (lambda (_command &rest args))
+           (lambda (command &rest args)
+             (pcase command
+               (`pre-render
+                (propertize (car args)
+                            'face (if (cadr args)
+                                      'annotation
+                                    'value)))))))
+         (company-prefix "")
+         (str1 (propertize "str1" 'foo 'bar
+                           'company-backend (nth 1 company-backend)))
+         (str2 (propertize "str2" 'foo 'bar)))
+    (let ((res (company-fill-propertize str1 str2 8 nil nil nil)))
+      ;; Could use `ert-equal-including-properties' as well.
+      (should (eq (get-text-property 0 'foo res) 'bar))
+      (should (eq (get-text-property 4 'foo res) 'bar))
+      (should (equal (get-text-property 0 'face res)
+                     '(value company-tooltip)))
+      (should (equal (get-text-property 4 'face res)
+                     '(annotation company-tooltip-annotation company-tooltip))))))
+
 (ert-deftest company-plainify ()
   (let ((tab-width 8))
     (should (equal-including-properties

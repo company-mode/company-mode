@@ -1478,7 +1478,10 @@ be recomputed when this value changes."
       (_
        (let ((arg (car args)))
          (when (> (length arg) 0)
-           (let ((backend (or (get-text-property 0 'company-backend arg)
+           (let ((backend (or (get-text-property 0 'company-backend
+                                                 (or (and (eq command 'pre-render)
+                                                          (nth 1 args))
+                                                     arg))
                               (company--multi-first-available backends))))
              (apply backend command args))))))))
 
@@ -3897,12 +3900,11 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
                                  &optional scrollbar)
   (let* ((margin (length left))
          (common (company--common-or-matches value))
-         (_ (setq value
-                  (company--clean-string
-                   (company-reformat (company--pre-render value)))
-                  annotation (and annotation
+         (_ (setq annotation (and annotation
                                   (company--clean-string
-                                   (company--pre-render annotation t)))))
+                                   (company--pre-render annotation value)))
+                  value (company--clean-string
+                         (company-reformat (company--pre-render value)))))
          (ann-ralign company-tooltip-align-annotations)
          (ann-padding (or company-tooltip-annotation-padding 0))
          (ann-truncate (< width
@@ -3988,8 +3990,8 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
           (push (cons (car md) (cadr md)) res))))
     res))
 
-(defun company--pre-render (str &optional annotation-p)
-  (or (company-call-backend 'pre-render str annotation-p)
+(defun company--pre-render (str &optional orig-str)
+  (or (company-call-backend 'pre-render str orig-str)
       (progn
         (when (or (text-property-not-all 0 (length str) 'face nil str)
                   (text-property-not-all 0 (length str) 'mouse-face nil str))
