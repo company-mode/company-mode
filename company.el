@@ -363,11 +363,7 @@ the minimum padding, and otherwise just the constant one."
                         (assq backend company-safe-backends))
                 (cl-return t))))))
 
-(defcustom company-backends `(company-bbdb
-                              ,@(unless (version<= "26" emacs-version)
-                                  (list 'company-nxml))
-                              ,@(unless (version<= "26" emacs-version)
-                                  (list 'company-css))
+(defcustom company-backends '(company-bbdb
                               company-semantic
                               company-cmake
                               company-capf
@@ -1103,9 +1099,6 @@ minibuffer if it's in configured frontends: use `company-childframe'."
   "Checks if the keys are part of company's overriding keymap"
   (or (equal [company-dummy-event] keys)
       (commandp (lookup-key company-my-keymap keys))))
-
-;; To avoid warnings in Emacs < 26.
-(declare-function line-number-display-width "indent.c")
 
 (defun company--posn-col-row (posn)
   (let* ((col-row (if (>= emacs-major-version 29)
@@ -3014,16 +3007,8 @@ each one wraps a part of the input string."
 (defvar company-search-map
   (let ((i 0)
         (keymap (make-keymap)))
-    (if (fboundp 'max-char)
-        (set-char-table-range (nth 1 keymap) (cons #x100 (max-char))
-                              'company-search-printing-char)
-      (with-no-warnings
-        ;; obsolete in Emacs 23
-        (let ((l (generic-character-list))
-              (table (nth 1 keymap)))
-          (while l
-            (set-char-table-default table (car l) 'company-search-printing-char)
-            (setq l (cdr l))))))
+    (set-char-table-range (nth 1 keymap) (cons #x100 (max-char))
+                          'company-search-printing-char)
     (define-key keymap [t] 'company-search-other-char)
     (while (< i ?\s)
       (define-key keymap (make-string 1 i) 'company-search-other-char)
@@ -3462,8 +3447,7 @@ from the candidates list.")
       ;; `display-line-numbers-mode' is enabled in internal buffers
       ;; that breaks width calculation, so need to disable (bug#59311)
       (when (bound-and-true-p display-line-numbers-mode)
-        (with-no-warnings ;; Emacs 25
-          (display-line-numbers-mode -1)))
+        (display-line-numbers-mode -1))
       (delete-region (point-min) (point-max))
       (insert string)
       (if (fboundp #'buffer-text-pixel-size)
@@ -4093,11 +4077,6 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
 but adjust the expected values appropriately."
  "0.10.0")
 
-(defsubst company--window-height ()
-  (if (fboundp 'window-screen-lines)
-      (floor (window-screen-lines))
-    (window-body-height)))
-
 (defun company--window-width (&optional pixelwise)
   (let ((ww (window-body-width nil pixelwise)))
     ;; Account for the line continuation column.
@@ -4432,7 +4411,7 @@ Value of SELECTED determines the added face."
   "Calculate the appropriate tooltip height.
 Returns a negative number if the tooltip should be displayed above point."
   (let* ((lines (company--row))
-         (below (- (company--window-height) 1 lines)))
+         (below (- (floor (window-screen-lines)) 1 lines)))
     (if (and (< below (min company-tooltip-minimum
                            (if company-search-mode
                                (1+ company-candidates-length)

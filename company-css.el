@@ -350,9 +350,7 @@
             (push value results)))
         (setq results (sort results 'string<))
         (puthash attribute
-                 (if (fboundp 'delete-consecutive-dups)
-                     (delete-consecutive-dups results)
-                   (delete-dups results))
+                 (delete-consecutive-dups results)
                  company-css-property-cache)
         results)))
 
