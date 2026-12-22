@@ -1845,6 +1845,8 @@ update if FORCE-UPDATE."
             (while candidates
               (let ((candidate (pop candidates)))
                 (when (and (string= candidate selected)
+                           (equal (company-call-backend 'kind candidate)
+                                  (company-call-backend 'kind selected))
                            (equal (company-call-backend 'annotation candidate)
                                   (company-call-backend 'annotation selected)))
                   (throw 'found t)))
