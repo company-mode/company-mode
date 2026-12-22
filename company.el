@@ -2078,7 +2078,7 @@ end of the match."
   "Width of the margin that shows the icons, in characters."
   :type 'integer)
 
-(defun company--render-icons-margin (icon-mapping root-dir candidate selected)
+(defun company--render-icons-margin (icon-mapping icons-dir candidate selected)
   (if-let* ((ws (window-system))
             (candidate candidate)
             (kind (company-call-backend 'kind candidate))
@@ -2104,7 +2104,10 @@ end of the match."
                                base-size)
                              (* company-icon-margin dfw))))))
              (spec (list 'image
-                         :file (expand-file-name icon-file root-dir)
+                         :file (concat company-icons-root
+                                       icons-dir
+                                       "/"
+                                       icon-file)
                          :type 'svg
                          :width icon-size
                          :height icon-size
@@ -2133,14 +2136,14 @@ end of the match."
 (defun company-vscode-dark-icons-margin (candidate selected)
   "Margin function which returns icons from vscode's dark theme."
   (company--render-icons-margin company-vscode-icons-mapping
-                                (expand-file-name "vscode-dark" company-icons-root)
+                                "vscode-dark"
                                 candidate
                                 selected))
 
 (defun company-vscode-light-icons-margin (candidate selected)
   "Margin function which returns icons from vscode's light theme."
   (company--render-icons-margin company-vscode-icons-mapping
-                                (expand-file-name "vscode-light" company-icons-root)
+                                "vscode-light"
                                 candidate
                                 selected))
 
