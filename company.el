@@ -2884,13 +2884,17 @@ each one wraps a part of the input string."
                "\\|")))
 
 (defun company--permutations (lst)
-  (if (not lst)
-      '(nil)
+  (cond
+   ((not lst)
+    '(nil))
+   ((not (cdr lst))
+    (list lst))
+   (t
     (mapcan
      (lambda (e)
        (mapcar (lambda (perm) (cons e perm))
                (company--permutations (cl-remove e lst :count 1))))
-     lst)))
+     lst))))
 
 (defun company--search (text lines)
   (let ((re (funcall company-search-regexp-function text))
