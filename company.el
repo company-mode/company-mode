@@ -3473,9 +3473,9 @@ from the candidates list.")
             (when dedicated
               (set-window-dedicated-p nil dedicated))))))))
 
-(defun company--string-width (str)
+(defun company--string-width (str &optional spw)
   (if (display-graphic-p)
-      (ceiling (/ (company--string-pixel-width str)
+      (ceiling (/ (or spw (company--string-pixel-width str))
                   (float (default-font-width))))
     (string-width str)))
 
@@ -4019,12 +4019,13 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
                "")
               (t
                ;; FIXME: Maybe move that counting later to a non-replacement loop.
-               (let ((msw (company--string-width match)))
+               (let* ((spw (company--string-pixel-width match))
+                      (sw (company--string-width match spw)))
                  (cl-incf add-pixels
                           (- (* (default-font-width)
-                                msw)
-                             (company--string-pixel-width match)))
-                 (cl-incf add-length (- msw (length match)))
+                                sw)
+                             spw))
+                 (cl-incf add-length (- sw (length match)))
                  match
                  ))
               ))
