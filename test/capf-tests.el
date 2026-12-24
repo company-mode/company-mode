@@ -197,5 +197,39 @@
      (delete-char -2)
      (should (equal (company-capf 'candidates "ab" "") cc1)))))
 
+(ert-deftest company-capf-changed-source-after-filtered-out ()
+  (company-capf-with-buffer
+   "abc|"
+   (let* ((cc1 '("abczzzzzz" "abcdef" "abc123"))
+          (comp1
+           (lambda ()
+             (let ((bol (line-beginning-position)))
+               (list bol (point) cc1))))
+          (cc2 '("abcz" "abczdef" "abcz123"))
+          (comp2
+           (lambda ()
+             (let ((bol (line-beginning-position)))
+               (list bol (point)
+                     (mapcar
+                      (lambda (s)
+                        (concat (buffer-substring bol (+ bol (current-indentation)))
+                                s))
+                      cc2)))))
+          company-frontends)
+     (company-mode)
+
+     (setq-local completion-at-point-functions
+                 (list comp1))
+     (let ((company-transformers (list (lambda (&rest _) nil))))
+       (company-auto-begin))
+     (should (null company-candidates))
+
+     (insert "z")
+
+     (setq-local completion-at-point-functions
+                 (list comp2))
+     (company-auto-begin)
+     (should (equal company-candidates (sort cc2 #'string<))))))
+
 (provide 'capf-tests)
 ;;; capf-tests.el ends here

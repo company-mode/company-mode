@@ -2613,7 +2613,8 @@ For more details see `company-insertion-on-trigger' and
             (cond
              ((or (null c) (eq c 'new-input))
               (when company--manual-action
-                (message "No completion found")))
+                (message "No completion found"))
+              (company-cancel))
              ((and company-abort-on-unique-match
                    (company--unique-match-p c company-prefix company-suffix ignore-case)
                    (if company--manual-action
