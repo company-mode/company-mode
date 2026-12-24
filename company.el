@@ -2989,9 +2989,9 @@ each one wraps a part of the input string."
   "Abort searching the completion candidates."
   (interactive)
   (company--search-assert-enabled)
-  (company-search-mode 0)
   (company-set-selection company--search-old-selection t)
-  (setq company-selection-changed company--search-old-changed))
+  (setq company-selection-changed company--search-old-changed)
+  (company-search-mode 0))
 
 (defun company-search-other-char ()
   (interactive)
