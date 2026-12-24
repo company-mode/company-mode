@@ -205,7 +205,7 @@
            (lambda ()
              (let ((bol (line-beginning-position)))
                (list bol (point) cc1))))
-          (cc2 '("abcz" "abczdef" "abcz123"))
+          (cc2 (list "abcz" "abcz123" "abczdef"))
           (comp2
            (lambda ()
              (let ((bol (line-beginning-position)))
@@ -229,7 +229,7 @@
      (setq-local completion-at-point-functions
                  (list comp2))
      (company-auto-begin)
-     (should (equal company-candidates (sort cc2 #'string<))))))
+     (should (equal company-candidates cc2)))))
 
 (provide 'capf-tests)
 ;;; capf-tests.el ends here
