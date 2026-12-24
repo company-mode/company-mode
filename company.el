@@ -2989,6 +2989,7 @@ each one wraps a part of the input string."
   "Abort searching the completion candidates."
   (interactive)
   (company--search-assert-enabled)
+  (company--search-update-predicate "")
   (company-set-selection company--search-old-selection t)
   (setq company-selection-changed company--search-old-changed)
   (company-search-mode 0))
@@ -2996,6 +2997,8 @@ each one wraps a part of the input string."
 (defun company-search-other-char ()
   (interactive)
   (company--search-assert-enabled)
+  (company--search-update-predicate "")
+  (company-call-frontends 'update)
   (company-search-mode 0)
   (company--unread-this-command-keys))
 
@@ -3060,9 +3063,6 @@ Don't start this directly, use `company-search-candidates' or
     (kill-local-variable 'company-search-filtering)
     (kill-local-variable 'company--search-old-selection)
     (kill-local-variable 'company--search-old-changed)
-    (when company-backend
-      (company--search-update-predicate "")
-      (company-call-frontends 'update))
     (company-enable-overriding-keymap company-active-map)))
 
 (defun company--search-assert-enabled ()
