@@ -3060,7 +3060,8 @@ Don't start this directly, use `company-search-candidates' or
                   company--search-old-changed company-selection-changed)
             (company-call-frontends 'update)
             (company-enable-overriding-keymap company-search-map))
-        (setq company-search-mode nil))
+        (setq company-search-mode nil
+              company-search-filtering nil))
     (kill-local-variable 'company-search-string)
     (kill-local-variable 'company-search-filtering)
     (kill-local-variable 'company--search-old-selection)
