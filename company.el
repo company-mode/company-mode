@@ -3793,6 +3793,7 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
                   current-capf (car (bound-and-true-p
                                      company-capf--current-completion-data)))
           (error (setq annotations 'error)))))
+    (run-hook-with-args 'company-after-completion-hook nil)
     (pop-to-buffer (get-buffer-create "*company-diag*"))
     (setq buffer-read-only nil)
     (erase-buffer)
