@@ -1097,10 +1097,7 @@ minibuffer if it's in configured frontends: use `company-childframe'."
 
 (defun company--company-command-p ()
   "Non-nil if the command being executed is part of company's overriding keymap"
-  (let ((keys (this-command-keys))
-        (command this-command))
-    (or (equal [company-dummy-event] keys)
-        (where-is-internal command (list company-my-keymap) nil nil t))))
+  (where-is-internal this-command (list company-my-keymap) nil nil t))
 
 (defun company--posn-col-row (posn)
   (let* ((col-row (if (>= emacs-major-version 29)
