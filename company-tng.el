@@ -171,12 +171,7 @@ confirm the selection and finish the completion."
     (setq company-frontends
           (add-to-list 'company-frontends 'company-tng-frontend))
     (when company-tng-auto-configure
-      (setq company-frontends `(company-tng-frontend
-                                ,(if (or (memq window-system '(ns mac w32 pgtk))
-                                         (< 30 emacs-major-version))
-                                     'company-childframe-frontend
-                                   'company-pseudo-tooltip-frontend)
-                                company-echo-metadata-frontend))
+      (advice-add #'company--show-inline-p :override #'ignore)
       (setq company-require-match nil
             company-clang-insert-arguments nil
             company-semantic-insert-arguments nil
@@ -186,13 +181,9 @@ confirm the selection and finish the completion."
       (setq company-active-map company-tng-map))
     (setq company-selection-default nil))
    (t
+    (advice-remove #'company--show-inline-p #'ignore)
     (setq company-frontends
-          `(,(if (or (memq window-system '(ns mac w32 pgtk))
-                     (< 30 emacs-major-version))
-                 'company-childframe-unless-just-one-frontend
-               'company-pseudo-tooltip-unless-just-one-frontend)
-            company-preview-if-just-one-frontend
-            company-echo-metadata-frontend))
+          (delq 'company-tng-frontend company-frontends))
     (when company-tng-auto-configure
       (setq company-require-match 'company-explicit-action-p
             company-clang-insert-arguments t
