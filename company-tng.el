@@ -111,10 +111,13 @@ confirm the selection and finish the completion."
      (let* ((ov company-tng--overlay)
             (selected (and company-selection
                            (nth company-selection company-candidates)))
-            (prefix (length (car (company--boundaries)))))
-       (move-overlay ov (- (point) prefix) (point))
+            (boundaries (company--boundaries)))
+       (move-overlay ov (- (point) (length (car boundaries)))
+                     (+ (point) (length (cdr boundaries))))
        (overlay-put ov
-                    (if (= prefix 0) 'after-string 'display)
+                    (if (= (overlay-start ov)
+                           (overlay-end ov))
+                        'after-string 'display)
                     selected)))
     (hide
      (when company-tng--overlay
