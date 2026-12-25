@@ -3156,27 +3156,35 @@ With ARG, move by that many elements."
   (interactive)
   (company-set-selection (1- company-candidates-length)))
 
-(defun company-next-page ()
-  "Select the candidate one page further."
-  (interactive)
+(defun company-next-page (&optional arg)
+  "Select the candidate one page further.
+With ARG, move by that many pages."
+  (interactive "p")
   (when (company-manual-begin)
-    (if (and company-selection-wrap-around
-             (= company-selection (1- company-candidates-length)))
-        (company-set-selection 0)
+    (setq arg (or arg 1))
+    (if (and
+         company-selection-wrap-around
+         (/= arg 0)
+         (eql company-selection
+              (if (> arg 0)
+                  (1- company-candidates-length)
+                company-selection-default)))
+        (company-set-selection
+         (if (> arg 0)
+             company-selection-default
+           (1- company-candidates-length)))
       (let (company-selection-wrap-around)
-        (company-set-selection (+ company-selection
-                                  company-tooltip-limit))))))
+        (company-set-selection
+         (+ (or company-selection
+                company-selection-default
+                -1)
+            (* arg
+               company-tooltip-limit)))))))
 
-(defun company-previous-page ()
+(defun company-previous-page (&optional arg)
   "Select the candidate one page earlier."
-  (interactive)
-  (when (company-manual-begin)
-    (if (and company-selection-wrap-around
-             (zerop company-selection))
-        (company-set-selection (1- company-candidates-length))
-      (let (company-selection-wrap-around)
-        (company-set-selection (- company-selection
-                                  company-tooltip-limit))))))
+  (interactive "p")
+  (company-next-page (- (or arg 1))))
 
 (defun company--event-col-row (event)
   (company--posn-col-row (event-start event)))
