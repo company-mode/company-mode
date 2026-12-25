@@ -1095,10 +1095,12 @@ minibuffer if it's in configured frontends: use `company-childframe'."
 (defun company-uninstall-map ()
   (kill-local-variable 'company-emulation-alist))
 
-(defun company--company-command-p (keys)
-  "Checks if the keys are part of company's overriding keymap"
-  (or (equal [company-dummy-event] keys)
-      (commandp (lookup-key company-my-keymap keys))))
+(defun company--company-command-p ()
+  "Non-nil if the command being executed is part of company's overriding keymap"
+  (let ((keys (this-command-keys))
+        (command this-command))
+    (or (equal [company-dummy-event] keys)
+        (where-is-internal command (list company-my-keymap) nil nil t))))
 
 (defun company--posn-col-row (posn)
   (let* ((col-row (if (>= emacs-major-version 29)

@@ -122,7 +122,7 @@ confirm the selection and finish the completion."
        (kill-local-variable 'company-tng--overlay)))
     (pre-command
      (when (and company-selection
-                (not (company--company-command-p (this-command-keys))))
+                (not (company--company-command-p)))
        (company--unread-this-command-keys)
        (setq this-command 'company-complete-selection)))
     (post-command
