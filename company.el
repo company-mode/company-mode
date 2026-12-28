@@ -2631,6 +2631,7 @@ For more details see `company-insertion-on-trigger' and
               (when company--manual-action
                 (setq company--manual-prefix entity))
               (company-update-candidates c)
+              (company-enable-overriding-keymap company-active-map)
               (run-hook-with-args 'company-completion-started-hook
                                   (company-explicit-action-p))
               (company-call-frontends 'show)))))
@@ -2647,7 +2648,6 @@ For more details see `company-insertion-on-trigger' and
       (setq company-backend nil)
     (setq company--point-max (point-max))
     (company-ensure-emulation-alist)
-    (company-enable-overriding-keymap company-active-map)
     (company-call-frontends 'update)))
 
 (defun company-cancel (&optional result)

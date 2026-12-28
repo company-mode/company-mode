@@ -94,6 +94,14 @@
 (require 'company)
 (require 'cl-lib)
 
+(defgroup company-tng nil
+  "Company Tab and Go."
+  :group 'company)
+
+(defcustom company-tng-auto-configure t
+  "Automatically apply default configure when enable `company-tng-mode'."
+  :type 'boolean)
+
 (defvar-local company-tng--overlay nil)
 
 ;;;###autoload
@@ -104,6 +112,8 @@ already there and any key outside of `company-active-map' will
 confirm the selection and finish the completion."
   (cl-case command
     (show
+     (when company-tng-auto-configure
+       (company-tng--enable-overriding-keymap))
      (let ((ov (make-overlay (point) (point))))
        (setq company-tng--overlay ov)
        (overlay-put ov 'priority 2)))
@@ -139,14 +149,6 @@ confirm the selection and finish the completion."
 (defvar company-rtags-insert-arguments)
 (defvar lsp-enable-snippet)
 
-(defgroup company-tng nil
-  "Company Tab and Go."
-  :group 'company)
-
-(defcustom company-tng-auto-configure t
-  "Automatically apply default configure when enable `company-tng-mode'."
-  :type 'boolean)
-
 ;;;###autoload
 (define-obsolete-function-alias 'company-tng-configure-default 'company-tng-mode "0.10.0"
   "Applies the default configuration to enable company-tng.")
@@ -164,6 +166,9 @@ confirm the selection and finish the completion."
     (define-key keymap (kbd "S-TAB") 'company-select-previous)
     keymap))
 
+(defun company-tng--enable-overriding-keymap ()
+  (company-enable-overriding-keymap company-tng-map))
+
 ;;;###autoload
 (define-minor-mode company-tng-mode
   "This minor mode enables `company-tng-frontend'."
@@ -180,8 +185,7 @@ confirm the selection and finish the completion."
             company-semantic-insert-arguments nil
             company-rtags-insert-arguments nil
             lsp-enable-snippet nil)
-      (advice-add #'eglot--snippet-expansion-fn :override #'ignore)
-      (setq company-active-map company-tng-map))
+      (advice-add #'eglot--snippet-expansion-fn :override #'ignore))
     (setq company-selection-default nil))
    (t
     (advice-remove #'company--show-inline-p #'ignore)
@@ -193,8 +197,7 @@ confirm the selection and finish the completion."
             company-semantic-insert-arguments t
             company-rtags-insert-arguments t
             lsp-enable-snippet t)
-      (advice-remove #'eglot--snippet-expansion-fn #'ignore)
-      (setq company-active-map (keymap-parent company-tng-map)))
+      (advice-remove #'eglot--snippet-expansion-fn #'ignore))
     (setq company-selection-default 0))))
 
 (provide 'company-tng)
