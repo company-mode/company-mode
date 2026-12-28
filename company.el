@@ -3076,11 +3076,16 @@ uses the search string to filter the completion candidates."
 
 (defun company-filter-candidates ()
   "Start filtering the completion candidates incrementally.
-This works the same way as `company-search-candidates' immediately
-followed by `company-search-toggle-filtering'."
+This works the same way as `company-search-candidates' immediately followed
+by `company-search-toggle-filtering'.  If already in search mode, just turn
+on filtering.  If already filtering as well, do nothing."
   (interactive)
-  (setq company-search-filtering t)
-  (company-search-mode 1))
+  (cond
+   ((not company-search-mode)
+    (setq company-search-filtering t)
+    (company-search-mode 1))
+   (company-search-filtering)           ;Already ok.
+   (t (company-search-toggle-filtering))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
