@@ -2,6 +2,17 @@
 
 # Next
 
+* Less memory allocation during completion, especially with grouped backends.
+* Faster tooltip rendering with icons.
+* `company-tng-mode` respects the configured frontends better, including
+  `company-childframe`.  And it supports `PgUp` and `PgDown` normally.
+* The TNG preview now correctly covers the completion input's suffix.
+* `C-g` during search mode restores the original selection.
+* `company-capf` switches between different completion sources more robustly.
+* The backend's `ignore-case` value is now honored also at the beginning of
+  completion, when checking for a unique match.
+* With `company-insertion-on-trigger` enabled, commands such as `C-a` no
+  longer cause unintended insertion.
 * Better performance with non-nil `company-dabbrev-code-completion-styles`.
 
 # 2026-11-28 (1.3.1)
