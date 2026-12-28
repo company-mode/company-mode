@@ -1,6 +1,6 @@
 ;;; company-tng.el --- company-mode configuration for single-button interaction  -*- lexical-binding: t -*-
 
-;; Copyright (C) 2017-2024  Free Software Foundation, Inc.
+;; Copyright (C) 2017-2026  Free Software Foundation, Inc.
 
 ;; Author: Nikita Leshenko
 
@@ -87,7 +87,6 @@
 ;;   (define-key yas-keymap "\C-j" 'yas-next-field-or-maybe-expand)
 ;;   (dolist (keymap (list yas-minor-mode-map yas-keymap))
 ;;     (define-key keymap (kbd "TAB") nil)
-;;     (define-key keymap [(tab)] nil))
 
 ;;; Code:
 
@@ -158,12 +157,9 @@ And by default, commands not in `company-tng-map' or `company-search-map'
 (defvar company-tng-map
   (let ((keymap (make-sparse-keymap)))
     (set-keymap-parent keymap company-active-map)
-    (define-key keymap [return] nil)
     (define-key keymap (kbd "RET") nil)
-    (define-key keymap [tab] 'company-select-next)
     (define-key keymap (kbd "TAB") 'company-select-next)
     (define-key keymap [backtab] 'company-select-previous)
-    (define-key keymap (kbd "S-TAB") 'company-select-previous)
     keymap))
 
 (defun company-tng--enable-overriding-keymap ()
