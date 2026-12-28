@@ -2634,7 +2634,8 @@ For more details see `company-insertion-on-trigger' and
               (company-enable-overriding-keymap company-active-map)
               (run-hook-with-args 'company-completion-started-hook
                                   (company-explicit-action-p))
-              (company-call-frontends 'show)))))
+              (company-call-frontends 'show)
+              (company-install-map)))))
         (cl-return c)))))
 
 (defun company--perform ()
@@ -2753,13 +2754,7 @@ For more details see `company-insertion-on-trigger' and
   (when company-timer
     (cancel-timer company-timer)
     (setq company-timer nil))
-  (company-echo-cancel t)
-  (unless (memq this-original-command
-                '(describe-key
-                  describe-key-briefly
-                  describe-map
-                  describe-bindings))
-    (company-uninstall-map)))
+  (company-echo-cancel t))
 
 (defun company-post-command ()
   (when (and company-candidates
@@ -2797,8 +2792,7 @@ For more details see `company-insertion-on-trigger' and
                                          (buffer-chars-modified-tick) (point)))))))
       (error (message "Company: An error occurred in post-command")
              (message "%s" (error-message-string err))
-             (company-cancel))))
-  (company-install-map))
+             (company-cancel)))))
 
 (defun company--idle-delay ()
   (let ((delay
