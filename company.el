@@ -3024,6 +3024,9 @@ each one wraps a part of the input string."
       (define-key keymap (kbd (format "<kp-%d>" i)) 'company-search-printing-char))
     (define-key keymap (kbd "DEL") 'company-search-delete-char)
     (define-key keymap [backspace] 'company-search-delete-char)
+    ;; Ensure available, even with `company-tng-mode' enabled.
+    (define-key keymap [return] 'company-complete-selection)
+    (define-key keymap (kbd "RET") 'company-complete-selection)
     (define-key keymap "\C-g" 'company-search-abort)
     (define-key keymap "\C-s" 'company-search-repeat-forward)
     (define-key keymap "\C-r" 'company-search-repeat-backward)
