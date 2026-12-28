@@ -2658,7 +2658,6 @@ For more details see `company-insertion-on-trigger' and
           company-candidates nil
           company-candidates-length nil
           company-candidates-cache nil
-          company-candidates-predicate nil
           company-common nil
           company-selection company-selection-default
           company-selection-changed nil
@@ -2931,15 +2930,18 @@ each one wraps a part of the input string."
 
 (defun company--search-update-predicate (ss)
   (let* ((re (funcall company-search-regexp-function ss))
-         (company-candidates-predicate
+         (predicate
           (and (not (string-empty-p re))
                company-search-filtering
                (lambda (candidate) (string-match-p re candidate))))
-         (cc (company-calculate-candidates company-prefix
-                                           (company-call-backend 'ignore-case)
-                                           company-suffix)))
+         (cc
+          (let ((company-candidates-predicate predicate))
+            (company-calculate-candidates company-prefix
+                                          (company-call-backend 'ignore-case)
+                                          company-suffix))))
     (unless cc (user-error "No match"))
-    (company-update-candidates cc)))
+    (company-update-candidates cc)
+    (setq company-candidates-predicate predicate)))
 
 (defun company--search-update-string (new)
   (let* ((selection (or company-selection 0))
@@ -3044,6 +3046,7 @@ Don't start this directly, use `company-search-candidates' or
               company-search-filtering nil))
     (kill-local-variable 'company-search-string)
     (kill-local-variable 'company-search-filtering)
+    (kill-local-variable 'company-candidates-predicate)
     (kill-local-variable 'company--search-old-selection)
     (kill-local-variable 'company--search-old-changed)))
 
