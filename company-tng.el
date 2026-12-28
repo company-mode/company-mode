@@ -107,9 +107,9 @@
 ;;;###autoload
 (defun company-tng-frontend (command)
   "When the user changes the selection at least once, this
-frontend will display the candidate in the buffer as if it's
-already there and any key outside of `company-active-map' will
-confirm the selection and finish the completion."
+frontend will display the candidate in the buffer as if it's already there.
+And by default, commands not in `company-tng-map' or `company-search-map'
+(during search) will confirm the selection and finish the completion."
   (cl-case command
     (show
      (when company-tng-auto-configure
