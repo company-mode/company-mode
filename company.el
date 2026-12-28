@@ -2741,15 +2741,15 @@ For more details see `company-insertion-on-trigger' and
         (when company-candidates
           (company-call-frontends 'pre-command)
           (unless (company--should-continue)
-            (company-abort)))
+            (company-abort))
+          (when (and company-search-mode
+                     (not (company--company-command-p)))
+            (company--search-update-predicate "")
+            (company-search-mode 0)
+            (company-call-frontends 'update)))
       (error (message "Company: An error occurred in pre-command")
              (message "%s" (error-message-string err))
              (company-cancel))))
-  (when (and company-search-mode
-             (not (company--company-command-p)))
-    (company--search-update-predicate "")
-    (company-search-mode 0)
-    (company-call-frontends 'update))
   (when company-timer
     (cancel-timer company-timer)
     (setq company-timer nil))
