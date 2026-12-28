@@ -171,8 +171,7 @@ confirm the selection and finish the completion."
   :global t
   (cond
    (company-tng-mode
-    (setq company-frontends
-          (add-to-list 'company-frontends 'company-tng-frontend))
+    (add-to-list 'company-frontends 'company-tng-frontend)
     (when company-tng-auto-configure
       (advice-add #'company--show-inline-p :override #'ignore)
       (setq company-require-match nil
