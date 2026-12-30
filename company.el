@@ -2569,6 +2569,7 @@ For more details see `company-insertion-on-trigger' and
       c)
      ((and (characterp last-command-event)
            (not (event-modifiers last-command-event))
+           (not (equal last-command-event ?\177))
            (company-insertion-on-trigger-p (string last-command-event)))
       ;; Insertion on trigger.
       (save-excursion
