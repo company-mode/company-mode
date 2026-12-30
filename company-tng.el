@@ -1,6 +1,6 @@
 ;;; company-tng.el --- company-mode configuration for single-button interaction  -*- lexical-binding: t -*-
 
-;; Copyright (C) 2017-2024  Free Software Foundation, Inc.
+;; Copyright (C) 2017-2026  Free Software Foundation, Inc.
 
 ;; Author: Nikita Leshenko
 
@@ -87,23 +87,32 @@
 ;;   (define-key yas-keymap "\C-j" 'yas-next-field-or-maybe-expand)
 ;;   (dolist (keymap (list yas-minor-mode-map yas-keymap))
 ;;     (define-key keymap (kbd "TAB") nil)
-;;     (define-key keymap [(tab)] nil))
 
 ;;; Code:
 
 (require 'company)
 (require 'cl-lib)
 
+(defgroup company-tng nil
+  "Company Tab and Go."
+  :group 'company)
+
+(defcustom company-tng-auto-configure t
+  "Automatically apply default configure when enable `company-tng-mode'."
+  :type 'boolean)
+
 (defvar-local company-tng--overlay nil)
 
 ;;;###autoload
 (defun company-tng-frontend (command)
   "When the user changes the selection at least once, this
-frontend will display the candidate in the buffer as if it's
-already there and any key outside of `company-active-map' will
-confirm the selection and finish the completion."
+frontend will display the candidate in the buffer as if it's already there.
+And by default, commands not in `company-tng-map' or `company-search-map'
+(during search) will confirm the selection and finish the completion."
   (cl-case command
     (show
+     (when company-tng-auto-configure
+       (company-tng--enable-overriding-keymap))
      (let ((ov (make-overlay (point) (point))))
        (setq company-tng--overlay ov)
        (overlay-put ov 'priority 2)))
@@ -139,14 +148,6 @@ confirm the selection and finish the completion."
 (defvar company-rtags-insert-arguments)
 (defvar lsp-enable-snippet)
 
-(defgroup company-tng nil
-  "Company Tab and Go."
-  :group 'company)
-
-(defcustom company-tng-auto-configure t
-  "Automatically apply default configure when enable `company-tng-mode'."
-  :type 'boolean)
-
 ;;;###autoload
 (define-obsolete-function-alias 'company-tng-configure-default 'company-tng-mode "0.10.0"
   "Applies the default configuration to enable company-tng.")
@@ -156,13 +157,13 @@ confirm the selection and finish the completion."
 (defvar company-tng-map
   (let ((keymap (make-sparse-keymap)))
     (set-keymap-parent keymap company-active-map)
-    (define-key keymap [return] nil)
     (define-key keymap (kbd "RET") nil)
-    (define-key keymap [tab] 'company-select-next)
     (define-key keymap (kbd "TAB") 'company-select-next)
     (define-key keymap [backtab] 'company-select-previous)
-    (define-key keymap (kbd "S-TAB") 'company-select-previous)
     keymap))
+
+(defun company-tng--enable-overriding-keymap ()
+  (company-enable-overriding-keymap company-tng-map))
 
 ;;;###autoload
 (define-minor-mode company-tng-mode
@@ -179,8 +180,7 @@ confirm the selection and finish the completion."
             company-semantic-insert-arguments nil
             company-rtags-insert-arguments nil
             lsp-enable-snippet nil)
-      (advice-add #'eglot--snippet-expansion-fn :override #'ignore)
-      (setq company-active-map company-tng-map))
+      (advice-add #'eglot--snippet-expansion-fn :override #'ignore))
     (setq company-selection-default nil))
    (t
     (advice-remove #'company--show-inline-p #'ignore)
@@ -192,8 +192,7 @@ confirm the selection and finish the completion."
             company-semantic-insert-arguments t
             company-rtags-insert-arguments t
             lsp-enable-snippet t)
-      (advice-remove #'eglot--snippet-expansion-fn #'ignore)
-      (setq company-active-map (keymap-parent company-tng-map)))
+      (advice-remove #'eglot--snippet-expansion-fn #'ignore))
     (setq company-selection-default 0))))
 
 (provide 'company-tng)

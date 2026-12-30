@@ -747,15 +747,11 @@ commands in the `company-' namespace, abort completion."
   ;; When upgrading from an earlier version of company, might not be.
   (when (fboundp #'company-keymap--unbind-quick-access)
     (when (boundp 'company-active-map)
-      (company-keymap--unbind-quick-access company-active-map))
-    (when (boundp 'company-search-map)
-      (company-keymap--unbind-quick-access company-search-map)))
+      (company-keymap--unbind-quick-access company-active-map)))
   (custom-set-default option value)
   (when (fboundp #'company-keymap--bind-quick-access)
     (when (boundp 'company-active-map)
-      (company-keymap--bind-quick-access company-active-map))
-    (when (boundp 'company-search-map)
-      (company-keymap--bind-quick-access company-search-map))))
+      (company-keymap--bind-quick-access company-active-map))))
 
 (defcustom company-quick-access-keys '("1" "2" "3" "4" "5" "6" "7" "8" "9" "0")
   "Character strings used as a part of quick-access key sequences.
@@ -905,9 +901,7 @@ asynchronous call into synchronous.")
     (define-key keymap [mouse-3] 'company-select-mouse)
     (define-key keymap [up-mouse-1] 'ignore)
     (define-key keymap [up-mouse-3] 'ignore)
-    (define-key keymap [return] 'company-complete-selection)
     (define-key keymap (kbd "RET") 'company-complete-selection)
-    (define-key keymap [tab] 'company-complete-common-or-cycle)
     (define-key keymap (kbd "TAB") 'company-complete-common-or-cycle)
     (define-key keymap [backtab] 'company-cycle-backward)
     (define-key keymap (kbd "C-M-i") 'company-complete-common)
@@ -1087,17 +1081,25 @@ minibuffer if it's in configured frontends: use `company-childframe'."
           (cons 'company-emulation-alist
                 (delq 'company-emulation-alist emulation-mode-map-alists)))))
 
+(defvar company-search-mode)
+(defvar company-search-map)
+
 (defun company-install-map ()
-  (unless (or (cdar company-emulation-alist)
-              (null company-my-keymap))
-    (setq-local company-emulation-alist `((t . ,company-my-keymap)))))
+  (unless (eq (cdr (assq t company-emulation-alist))
+              company-my-keymap)
+    (setq-local company-emulation-alist `((company-search-mode . ,company-search-map)
+                                          (t . ,company-my-keymap)))))
 
 (defun company-uninstall-map ()
   (kill-local-variable 'company-emulation-alist))
 
 (defun company--company-command-p ()
   "Non-nil if the command being executed is part of company's overriding keymap"
-  (where-is-internal this-command (list company-my-keymap) nil nil t))
+  (where-is-internal this-command
+                     (if company-search-mode
+                         (list company-search-map company-my-keymap)
+                       (list company-my-keymap))
+                     nil nil t))
 
 (defun company--posn-col-row (posn)
   (let* ((col-row (if (>= emacs-major-version 29)
@@ -2628,9 +2630,11 @@ For more details see `company-insertion-on-trigger' and
               (when company--manual-action
                 (setq company--manual-prefix entity))
               (company-update-candidates c)
+              (company-enable-overriding-keymap company-active-map)
               (run-hook-with-args 'company-completion-started-hook
                                   (company-explicit-action-p))
-              (company-call-frontends 'show)))))
+              (company-call-frontends 'show)
+              (company-install-map)))))
         (cl-return c)))))
 
 (defun company--perform ()
@@ -2644,7 +2648,6 @@ For more details see `company-insertion-on-trigger' and
       (setq company-backend nil)
     (setq company--point-max (point-max))
     (company-ensure-emulation-alist)
-    (company-enable-overriding-keymap company-active-map)
     (company-call-frontends 'update)))
 
 (defun company-cancel (&optional result)
@@ -2655,7 +2658,6 @@ For more details see `company-insertion-on-trigger' and
           company-candidates nil
           company-candidates-length nil
           company-candidates-cache nil
-          company-candidates-predicate nil
           company-common nil
           company-selection company-selection-default
           company-selection-changed nil
@@ -2739,20 +2741,19 @@ For more details see `company-insertion-on-trigger' and
         (when company-candidates
           (company-call-frontends 'pre-command)
           (unless (company--should-continue)
-            (company-abort)))
+            (company-abort))
+          (when (and company-search-mode
+                     (not (company--company-command-p)))
+            (company--search-update-predicate "")
+            (company-search-mode 0)
+            (company-call-frontends 'update)))
       (error (message "Company: An error occurred in pre-command")
              (message "%s" (error-message-string err))
              (company-cancel))))
   (when company-timer
     (cancel-timer company-timer)
     (setq company-timer nil))
-  (company-echo-cancel t)
-  (unless (memq this-original-command
-                '(describe-key
-                  describe-key-briefly
-                  describe-map
-                  describe-bindings))
-    (company-uninstall-map)))
+  (company-echo-cancel t))
 
 (defun company-post-command ()
   (when (and company-candidates
@@ -2790,8 +2791,7 @@ For more details see `company-insertion-on-trigger' and
                                          (buffer-chars-modified-tick) (point)))))))
       (error (message "Company: An error occurred in post-command")
              (message "%s" (error-message-string err))
-             (company-cancel))))
-  (company-install-map))
+             (company-cancel)))))
 
 (defun company--idle-delay ()
   (let ((delay
@@ -2923,15 +2923,18 @@ each one wraps a part of the input string."
 
 (defun company--search-update-predicate (ss)
   (let* ((re (funcall company-search-regexp-function ss))
-         (company-candidates-predicate
+         (predicate
           (and (not (string-empty-p re))
                company-search-filtering
                (lambda (candidate) (string-match-p re candidate))))
-         (cc (company-calculate-candidates company-prefix
-                                           (company-call-backend 'ignore-case)
-                                           company-suffix)))
+         (cc
+          (let ((company-candidates-predicate predicate))
+            (company-calculate-candidates company-prefix
+                                          (company-call-backend 'ignore-case)
+                                          company-suffix))))
     (unless cc (user-error "No match"))
-    (company-update-candidates cc)))
+    (company-update-candidates cc)
+    (setq company-candidates-predicate predicate)))
 
 (defun company--search-update-string (new)
   (let* ((selection (or company-selection 0))
@@ -2996,14 +2999,6 @@ each one wraps a part of the input string."
     (company-set-selection os t)
     (setq company-selection-changed soc)))
 
-(defun company-search-other-char ()
-  (interactive)
-  (company--search-assert-enabled)
-  (company--search-update-predicate "")
-  (company-search-mode 0)
-  (company-call-frontends 'update)
-  (company--unread-this-command-keys))
-
 (defun company-search-delete-char ()
   (interactive)
   (company--search-assert-enabled)
@@ -3015,36 +3010,18 @@ each one wraps a part of the input string."
       (company--search-update-string ss))))
 
 (defvar company-search-map
-  (let ((i 0)
-        (keymap (make-keymap)))
-    (set-char-table-range (nth 1 keymap) (cons #x100 (max-char))
+  (let ((keymap (make-keymap)))
+    (set-char-table-range (nth 1 keymap) (cons ?\s (max-char))
                           'company-search-printing-char)
-    (define-key keymap [t] 'company-search-other-char)
-    (while (< i ?\s)
-      (define-key keymap (make-string 1 i) 'company-search-other-char)
-      (cl-incf i))
-    (while (< i 256)
-      (define-key keymap (vector i) 'company-search-printing-char)
-      (cl-incf i))
     (dotimes (i 10)
       (define-key keymap (kbd (format "<kp-%d>" i)) 'company-search-printing-char))
-    (let ((meta-map (make-sparse-keymap)))
-      (define-key keymap (char-to-string meta-prefix-char) meta-map)
-      (define-key keymap [escape] meta-map))
-    (define-key keymap (vector meta-prefix-char t) 'company-search-other-char)
-    (define-key keymap (kbd "C-n") 'company-select-next-or-abort)
-    (define-key keymap (kbd "C-p") 'company-select-previous-or-abort)
-    (define-key keymap (kbd "<down>") 'company-select-next-or-abort)
-    (define-key keymap (kbd "<up>") 'company-select-previous-or-abort)
-    (define-key keymap "\e\e\e" 'company-search-other-char)
-    (define-key keymap [escape escape escape] 'company-search-other-char)
     (define-key keymap (kbd "DEL") 'company-search-delete-char)
-    (define-key keymap [backspace] 'company-search-delete-char)
+    ;; Ensure available, even with `company-tng-mode' enabled.
+    (define-key keymap (kbd "RET") 'company-complete-selection)
     (define-key keymap "\C-g" 'company-search-abort)
     (define-key keymap "\C-s" 'company-search-repeat-forward)
     (define-key keymap "\C-r" 'company-search-repeat-backward)
     (define-key keymap "\C-o" 'company-search-toggle-filtering)
-    (company-keymap--bind-quick-access keymap)
     keymap)
   "Keymap used for incrementally searching the completion candidates.")
 
@@ -3058,20 +3035,18 @@ Don't start this directly, use `company-search-candidates' or
           (progn
             (setq company--search-old-selection company-selection
                   company--search-old-changed company-selection-changed)
-            (company-call-frontends 'update)
-            (company-enable-overriding-keymap company-search-map))
+            (company-call-frontends 'update))
         (setq company-search-mode nil
               company-search-filtering nil))
     (kill-local-variable 'company-search-string)
     (kill-local-variable 'company-search-filtering)
+    (kill-local-variable 'company-candidates-predicate)
     (kill-local-variable 'company--search-old-selection)
-    (kill-local-variable 'company--search-old-changed)
-    (company-enable-overriding-keymap company-active-map)))
+    (kill-local-variable 'company--search-old-changed)))
 
 (defun company--search-assert-enabled ()
   (company-assert-enabled)
   (unless company-search-mode
-    (company-uninstall-map)
     (user-error "Company not in search mode")))
 
 (defun company-search-candidates ()
@@ -3095,11 +3070,16 @@ uses the search string to filter the completion candidates."
 
 (defun company-filter-candidates ()
   "Start filtering the completion candidates incrementally.
-This works the same way as `company-search-candidates' immediately
-followed by `company-search-toggle-filtering'."
+This works the same way as `company-search-candidates' immediately followed
+by `company-search-toggle-filtering'.  If already in search mode, just turn
+on filtering.  If already filtering as well, do nothing."
   (interactive)
-  (setq company-search-filtering t)
-  (company-search-mode 1))
+  (cond
+   ((not company-search-mode)
+    (setq company-search-filtering t)
+    (company-search-mode 1))
+   (company-search-filtering)           ;Already ok.
+   (t (company-search-toggle-filtering))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
